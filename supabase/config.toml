@@ -1,0 +1,5 @@
+project_id = "flat-reality-payment-center"
+
+[functions.payment-center]
+# Authentication is validated inside the function for OTP and Entra routes.
+verify_jwt = false
