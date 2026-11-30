@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import nodemailer from "npm:nodemailer@7.0.10";
 import { validateSupplier, safeUrl, countries } from "../../../src/policy.ts";
 import { processPaymentMail } from "./mail.ts";

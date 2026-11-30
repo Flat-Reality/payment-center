@@ -19,7 +19,7 @@ npm run build
 The tests execute the SQL migration on an isolated PostgreSQL-compatible PGlite instance, including permissions, OTP replay/attempt limits, approval history, company/group share limits and session revocation. Deno typecheck:
 
 ```sh
-npx deno check --no-lock --node-modules-dir=auto supabase/functions/payment-center/index.ts
+npx deno check --config supabase/functions/payment-center/deno.json --no-lock supabase/functions/payment-center/index.ts
 ```
 
 ## Included
