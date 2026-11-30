@@ -12,6 +12,8 @@
 - Anonymous access to recipient tables is denied; unauthenticated snapshots, fake Workspace HR sessions and unauthorized mail-worker requests are rejected. Unknown email addresses get a generic code-request response and no account.
 - SQL tests pass for bank validation, explicit confirmation, OTP attempts/replay, account revocation, approval history, and company/group percentage totals. Both frontend builds and Deno typechecking pass.
 
-At this checkpoint, recursive DNS caches still held the old Porkbun wildcard answer, and GitHub had not yet issued the new hostname's HTTPS certificate. Live Entra end-to-end verification is pending valid HTTPS. Do not bypass certificate warnings.
+GitHub issued and approved the HTTPS certificate after DNS propagation; HTTPS enforcement is enabled. The published site returns HTTP 200 over valid TLS. Live Entra sign-in was completed successfully: the first sign-in created the administrator account and exposed the Admin section. The deployed Workspace HR → Payments panel loaded the same account, payment channel, supplier status and current revenue share successfully.
 
 Group icons support PNG/JPEG/WebP uploads up to 2 MB in a private bucket. Ordinary members receive signed URLs only for their own groups. HR → Payments shows Payment Center information through a read-only administrator endpoint; financial data is not copied into Workspace's shared state document.
+
+The Payment Center dependency audit reports zero known vulnerabilities after pinned updates. No demo financial allocations or beneficiary groups were inserted into production.
