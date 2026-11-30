@@ -53,7 +53,11 @@ async function workspace() {
   return (row.state.members || []) as Record<string, unknown>[];
 }
 function method(w: Record<string, unknown>) {
-  return w.upworkRequired === true ? "upwork" : "bank";
+  return w.upworkRequired === true ||
+    (w.onboarding as Record<string, unknown> | undefined)?.contractType ===
+      "UPWORK CONTRACT"
+    ? "upwork"
+    : "bank";
 }
 function oid(w: Record<string, unknown>) {
   return text(w.entraObjectId);
@@ -373,7 +377,7 @@ Deno.serve(async (request) => {
           db
             .from("payment_members")
             .select("*")
-            .eq("email", mapWorkspace(w).email)
+            .eq("email", admin ? adminEmail : mapWorkspace(w).email)
             .maybeSingle(),
         );
         if (existing) {
@@ -392,7 +396,7 @@ Deno.serve(async (request) => {
             db
               .from("payment_members")
               .insert({
-                email: mapWorkspace(w).email,
+                email: admin ? adminEmail : mapWorkspace(w).email,
                 name: text(w.fullName || w.preferredName),
                 workspace_id: text(w.id),
                 entra_object_id: ident.id,

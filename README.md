@@ -24,7 +24,7 @@ npx deno check --no-lock --node-modules-dir=auto supabase/functions/payment-cent
 
 ## Included
 
-- Invitation-only email code sign-in; Entra sign-in for imported Workspace identities.
+- Invitation-only email code sign-in; first Entra sign-in automatically provisions active Workspace contributors. Suspended Workspace profiles can still be imported explicitly.
 - Supplier wizard: bank country, supported bank transfer method, legal name, tax residence, citizenship, optional tax ID, explicit confirmation.
 - Workspace-linked Upwork payment channel. No bank details are collected for Upwork suppliers.
 - Versioned supplier requests with approve/reject decisions. Approved details remain unchanged until approval.
@@ -32,9 +32,9 @@ npx deno check --no-lock --node-modules-dir=auto supabase/functions/payment-cent
 - Entra-only administrator restricted to `andy.scarlett@flatreality.eu`, matched to the stable Workspace Entra identity and verified with Microsoft Graph.
 - Import all Workspace profiles, including suspended profiles. Invite an external contributor by email alone.
 - Independent Payment Center activation and session revocation; Workspace employment state remains untouched.
-- Workspace email queue for invitations, supplier review notifications, and decisions. OTP mail uses the same server-side Workspace SMTP credentials directly.
+- Private Payment Center email queue for invitations, supplier review notifications, and decisions, using Workspace’s existing SMTP credentials and corporate sender. It does not activate unrelated HR automations.
 - GitHub Pages workflow and `CNAME`.
 
 No payroll, money transfers, document signing, passport/selfie collection, or KYC provider is included. This is a recipient information and participation portal.
 
-See [deployment and integration](docs/DEPLOYMENT.md) and [data design](docs/ARCHITECTURE.md). The live database migration, function deployment, SMTP delivery, and Entra end-to-end sign-in still require access to the existing Supabase project.
+See [deployment and integration](docs/DEPLOYMENT.md) and [data design](docs/ARCHITECTURE.md). The migrations and Edge Function are deployed to the existing Workspace Supabase project. Both applications are published through GitHub Pages. See docs/LIVE-STATUS.md for verification and DNS/TLS status.

@@ -54,7 +54,7 @@ export async function entraLogin() {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "azure",
     options: {
-      redirectTo: window.location.origin,
+      redirectTo: new URL("/", window.location.origin).href,
       scopes: "email User.Read",
       queryParams: { prompt: "select_account" },
     },
