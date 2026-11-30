@@ -1020,7 +1020,7 @@ function Supplier({
         <div>
           <strong>Your details stay private</strong>
           <p>
-            Only you and the Payment Center administrator can access your
+            Only you and authorized Flat Reality administrators can access your
             supplier information.
           </p>
         </div>
