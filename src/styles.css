@@ -1224,7 +1224,32 @@ textarea {
 .login-card .btn {
   width: 100%;
 }
+.entra-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid #1686c83a;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #09659c;
+  background: #1686c804;
+}
+.entra-button:hover:not(:disabled) {
+  background: #1686c814;
+}
+@media (prefers-color-scheme: dark) {
+  .entra-button {
+    color: #71c9ee;
+    border-color: #1686c870;
+  }
+}
 .signin-icon {
+  flex-shrink: 0;
   width: 20px;
   height: 20px;
 }

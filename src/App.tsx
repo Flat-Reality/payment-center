@@ -355,10 +355,15 @@ export default function App() {
           <section className="login-card">
             {!showEmail ? (
               <>
-                <Button disabled={busy} onClick={() => void run(entraLogin)}>
+                <button
+                  type="button"
+                  className="entra-button"
+                  disabled={busy}
+                  onClick={() => void run(entraLogin)}
+                >
                   <img className="signin-icon" src={entra} alt="" />
                   Sign in with Microsoft Entra ID
-                </Button>
+                </button>
                 <button
                   className="text-btn"
                   onClick={() => {
