@@ -1289,3 +1289,33 @@ textarea {
     padding-bottom: 0;
   }
 }
+
+.supplier-type {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 12px;
+}
+.supplier-type legend {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.supplier-type label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.supplier-type label:has(input:disabled) {
+  color: var(--muted);
+}
+.supplier-type input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: #7f00ff;
+}
+.privacy-link {
+  color: inherit;
+  text-decoration: underline;
+}

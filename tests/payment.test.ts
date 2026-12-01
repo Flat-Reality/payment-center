@@ -7,7 +7,7 @@ import {
   validRouting,
   validateSupplier,
   payoutCodes,
-  methodsFor,
+  paymentMethodFor,
   safeUrl,
 } from "../src/policy";
 
@@ -18,22 +18,67 @@ test("bank validation, payout restrictions and explicit confirmation", () => {
   assert.equal(validRouting("000000000"), false);
   assert.equal(payoutCodes.includes("RU"), false);
   assert.equal(payoutCodes.includes("BY"), false);
-  assert.deepEqual(methodsFor("US"), ["us_wire", "swift"]);
-  assert.deepEqual(methodsFor("GB"), ["iban", "swift"]);
+  assert.equal(paymentMethodFor("US"), "swift");
+  assert.equal(paymentMethodFor("GB"), "iban");
+  assert.equal(paymentMethodFor("CA"), "swift");
   const data = {
     legalName: "Test Person",
     country: "GB",
     method: "iban",
     accountHolder: "Test Person",
     iban: "GB82WEST12345698765432",
-    taxCountry: "ES",
+    supplierType: "individual",
+    nationalIdType: "passport",
+    nationalIdNumber: "TEST123",
+    taxId: "TEST456",
+    contactPhone: "+44 7700 900123",
+    residentialAddress: "1 Test Street",
+    privacyAccepted: true,
     citizenship: "RU",
     confirmed: true,
   };
   assert.equal(validateSupplier(data), "");
+  const us = {
+    ...data,
+    country: "US",
+    method: "swift",
+    accountNumber: "12345678",
+    bankName: "Example Bank",
+    swift: "TESTUS33",
+  };
+  assert.equal(validateSupplier(us), "");
+  assert.match(
+    validateSupplier({ ...us, method: "us_wire" }),
+    /payment method/,
+  );
+  assert.match(
+    validateSupplier({ ...data, supplierType: "company" }),
+    /Individual/,
+  );
+  assert.match(
+    validateSupplier({ ...data, nationalIdType: "constructor" }),
+    /ID type/,
+  );
+  assert.match(
+    validateSupplier({ ...data, nationalIdNumber: "" }),
+    /ID number/,
+  );
+  assert.match(validateSupplier({ ...data, taxId: "" }), /TIN/);
+  assert.match(validateSupplier({ ...data, contactPhone: "" }), /phone/);
+  assert.match(
+    validateSupplier({ ...data, residentialAddress: "" }),
+    /address/,
+  );
+  assert.match(
+    validateSupplier({ ...data, privacyAccepted: false }),
+    /Privacy Policy/,
+  );
   assert.match(validateSupplier({ ...data, confirmed: false }), /Confirm/);
   assert.match(validateSupplier({ ...data, country: "RU" }), /not supported/);
-  assert.equal(validateSupplier({ ...data, method: "upwork" }, true), "");
+  assert.equal(
+    validateSupplier({ ...data, country: "RU", method: "upwork" }, true),
+    "",
+  );
   assert.equal(safeUrl("javascript:alert(1)"), false);
   assert.equal(safeUrl("https://example.com/agreement"), true);
 });

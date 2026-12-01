@@ -23,7 +23,6 @@ import {
   CircleCheck,
   Layers3,
   RefreshCw,
-  Link2,
 } from "lucide-react";
 import {
   api,
@@ -44,7 +43,10 @@ import type {
 import {
   countries,
   payoutCodes,
-  methodsFor,
+  paymentMethodFor,
+  validatePaymentDetails,
+  nationalIdTypes,
+  privacyPolicyUrl,
   validateSupplier,
   percentage,
   safeUrl,
@@ -610,6 +612,13 @@ function Supplier({
       ...empty,
       ...s.prefill,
       ...(latest?.data || approved || {}),
+      country:
+        (latest?.data || approved)?.country ||
+        (upwork ? (latest?.data || approved)?.taxCountry : "") ||
+        s.prefill.country ||
+        "",
+      supplierType: "individual",
+      privacyAccepted: false,
       confirmed: false,
     }),
     [error, setError] = useState("");
@@ -618,17 +627,27 @@ function Supplier({
   }, [pending]);
   const update = (k: keyof SupplierData, v: string | boolean) =>
     setData((d) => ({ ...d, [k]: v, confirmed: false }));
+  const method = upwork ? "upwork" : paymentMethodFor(data.country);
   async function send(e: FormEvent) {
     e.preventDefault();
-    const clean = {
+    const clean: SupplierData = {
       ...data,
-      method: upwork ? ("upwork" as const) : data.method,
+      method,
+      taxCountry: data.country,
       iban: data.iban.replace(/\s/g, "").toUpperCase(),
       swift: data.swift.trim().toUpperCase(),
     };
-    const problem = validateSupplier(clean, upwork);
+    const problem =
+      step === 1
+        ? validatePaymentDetails(clean, upwork)
+        : validateSupplier(clean, upwork);
     if (problem) {
       setError(problem);
+      return;
+    }
+    setError("");
+    if (step === 1) {
+      setStep(2);
       return;
     }
     await submit(clean);
@@ -685,7 +704,7 @@ function Supplier({
                   value={methodNames[approved.method]}
                 />
                 <Detail
-                  label="Tax residence"
+                  label="Country of residence"
                   value={
                     countries.find((c) => c.code === approved.taxCountry)
                       ?.name || approved.taxCountry
@@ -733,6 +752,28 @@ function Supplier({
             </div>
             {step === 1 ? (
               <>
+                <fieldset className="supplier-type">
+                  <legend>Supplier type</legend>
+                  <label>
+                    <input
+                      type="radio"
+                      name="supplier-type"
+                      value="individual"
+                      checked
+                      readOnly
+                    />{" "}
+                    Individual
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="supplier-type"
+                      value="company"
+                      disabled
+                    />{" "}
+                    Company
+                  </label>
+                </fieldset>
                 <div className="form-grid">
                   <Field
                     label="Full legal name"
@@ -740,41 +781,27 @@ function Supplier({
                     onChange={(v) => update("legalName", v)}
                     required
                   />
-                  {!upwork && (
-                    <Country
-                      label="Bank country"
-                      value={data.country}
-                      payout
-                      onChange={(v) =>
-                        setData((d) => ({
-                          ...d,
-                          country: v,
-                          method: methodsFor(v)[0],
-                          iban: "",
-                          swift: "",
-                          accountNumber: "",
-                          routingNumber: "",
-                          confirmed: false,
-                        }))
-                      }
-                    />
-                  )}
+                  <Country
+                    label="Country of residence"
+                    value={data.country}
+                    payout={!upwork}
+                    onChange={(country) =>
+                      setData((draft) => ({
+                        ...draft,
+                        country,
+                        iban: "",
+                        swift: "",
+                        bankName: "",
+                        accountNumber: "",
+                        routingNumber: "",
+                        confirmed: false,
+                      }))
+                    }
+                  />
                 </div>
                 {!upwork && data.country && (
                   <>
-                    <label className="field">
-                      <span>Payment method</span>
-                      <select
-                        value={data.method}
-                        onChange={(e) => update("method", e.target.value)}
-                      >
-                        {methodsFor(data.country).map((method) => (
-                          <option key={method} value={method}>
-                            {methodNames[method]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <p className="muted">{methodNames[method]}</p>
                     <div className="form-grid">
                       <Field
                         label="Account holder name"
@@ -782,7 +809,7 @@ function Supplier({
                         onChange={(v) => update("accountHolder", v)}
                         required
                       />
-                      {data.method === "iban" ? (
+                      {method === "iban" ? (
                         <Field
                           label="IBAN"
                           value={data.iban}
@@ -803,21 +830,12 @@ function Supplier({
                             onChange={(v) => update("accountNumber", v)}
                             required
                           />
-                          {data.method === "swift" ? (
-                            <Field
-                              label="SWIFT / BIC"
-                              value={data.swift}
-                              onChange={(v) => update("swift", v)}
-                              required
-                            />
-                          ) : (
-                            <Field
-                              label="ABA routing number"
-                              value={data.routingNumber}
-                              onChange={(v) => update("routingNumber", v)}
-                              required
-                            />
-                          )}
+                          <Field
+                            label="SWIFT / BIC"
+                            value={data.swift}
+                            onChange={(v) => update("swift", v)}
+                            required
+                          />
                         </>
                       )}
                     </div>
@@ -827,22 +845,7 @@ function Supplier({
                   <Button secondary onClick={() => setStep(0)}>
                     Cancel
                   </Button>
-                  <Button
-                    onClick={() => {
-                      if (
-                        !data.legalName.trim() ||
-                        (!upwork &&
-                          (!data.country || !data.accountHolder.trim()))
-                      ) {
-                        setError(
-                          "Complete your name and payment details to continue.",
-                        );
-                        return;
-                      }
-                      setError("");
-                      setStep(2);
-                    }}
-                  >
+                  <Button type="submit">
                     Continue
                     <ArrowRight size={16} />
                   </Button>
@@ -850,28 +853,73 @@ function Supplier({
               </>
             ) : (
               <>
-                <div className="notice">
-                  <Link2 size={17} />
-                  Existing Workspace details are suggested where available.
-                  Please check and confirm them yourself.
-                </div>
                 <div className="form-grid">
-                  <Country
-                    label="Tax residence"
-                    value={data.taxCountry}
-                    onChange={(v) => update("taxCountry", v)}
-                  />
+                  <label className="field">
+                    <span>Country of residence</span>
+                    <input
+                      readOnly
+                      value={
+                        countries.find(
+                          (country) => country.code === data.country,
+                        )?.name || data.country
+                      }
+                    />
+                  </label>
                   <Country
                     label="Citizenship"
                     value={data.citizenship}
-                    onChange={(v) => update("citizenship", v)}
+                    onChange={(value) => update("citizenship", value)}
+                  />
+                  <label className="field">
+                    <span>National ID type</span>
+                    <select
+                      required
+                      value={data.nationalIdType || ""}
+                      onChange={(event) =>
+                        update("nationalIdType", event.target.value)
+                      }
+                    >
+                      <option value="">Select type</option>
+                      {Object.entries(nationalIdTypes).map(([type, label]) => (
+                        <option key={type} value={type}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Field
+                    label="National ID number"
+                    value={data.nationalIdNumber || ""}
+                    onChange={(value) => update("nationalIdNumber", value)}
+                    required
                   />
                   <Field
-                    label="Tax identification number (if applicable)"
+                    label="Tax identification number (TIN)"
                     value={data.taxId}
-                    onChange={(v) => update("taxId", v)}
+                    onChange={(value) => update("taxId", value)}
+                    required
+                  />
+                  <Field
+                    label="Contact phone number"
+                    type="tel"
+                    value={data.contactPhone || ""}
+                    onChange={(value) => update("contactPhone", value)}
+                    required
                   />
                 </div>
+                <label className="field">
+                  <span>Residential address</span>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    required
+                    autoComplete="street-address"
+                    value={data.residentialAddress || ""}
+                    onChange={(event) =>
+                      update("residentialAddress", event.target.value)
+                    }
+                  />
+                </label>
                 <label className="checkbox">
                   <input
                     type="checkbox"
@@ -885,6 +933,31 @@ function Supplier({
                     I have reviewed my payment details and tax information,
                     including any suggested information from Workspace, and
                     confirm they are accurate.
+                  </span>
+                </label>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={data.privacyAccepted === true}
+                    onChange={(event) =>
+                      setData((draft) => ({
+                        ...draft,
+                        privacyAccepted: event.target.checked,
+                      }))
+                    }
+                  />
+                  <span>
+                    I agree to the{" "}
+                    <a
+                      className="privacy-link"
+                      href={privacyPolicyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Privacy Policy
+                    </a>
+                    .
                   </span>
                 </label>
                 <div className="card-actions">

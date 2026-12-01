@@ -12,6 +12,12 @@ export type SupplierData = {
   citizenship: string;
   taxId: string;
   confirmed: boolean;
+  supplierType?: "individual";
+  nationalIdType?: string;
+  nationalIdNumber?: string;
+  contactPhone?: string;
+  residentialAddress?: string;
+  privacyAccepted?: boolean;
 };
 export type Member = {
   id: string;

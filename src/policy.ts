@@ -15,12 +15,16 @@ export const ibanCodes =
   "AD AE AL AT AZ BA BE BG BH BR CH CR CY CZ DE DK DO EE EG ES FI FO FR GB GE GI GL GR GT HR HU IE IL IS IT JO KW KZ LB LC LI LT LU LV MC MD ME MK MR MT MU NL NO PK PL PS PT QA RO RS SA SC SE SI SK SM ST SV TL TN TR UA VA VG".split(
     " ",
   );
-export function methodsFor(country: string) {
-  return country === "US"
-    ? (["us_wire", "swift"] as const)
-    : ibanCodes.includes(country)
-      ? (["iban", "swift"] as const)
-      : (["swift"] as const);
+export const privacyPolicyUrl = "https://flatreality.eu/privacy/";
+export const nationalIdTypes = {
+  dni_nie: "DNI / NIE (Spain)",
+  national_id: "National identity card",
+  passport: "Passport",
+  temporary_foreign_id: "Temporary foreign ID (Spain)",
+};
+
+export function paymentMethodFor(country: string): "iban" | "swift" {
+  return ibanCodes.includes(country) ? "iban" : "swift";
 }
 export function validIban(input: string) {
   const s = input.replace(/\s/g, "").toUpperCase();
@@ -41,20 +45,15 @@ export function validRouting(s: string) {
     0
   );
 }
-export function validateSupplier(
+export function validatePaymentDetails(
   d: Record<string, unknown>,
   upwork = false,
 ): string {
   const s = (k: string) => String(d[k] || "").trim();
   if (!s("legalName") || s("legalName").length > 180)
     return "Enter your full legal name.";
-  if (
-    !isoCodes.includes(s("taxCountry")) ||
-    !isoCodes.includes(s("citizenship"))
-  )
-    return "Select tax residence and citizenship.";
-  if (d.confirmed !== true)
-    return "Confirm that the prefilled and entered information is correct.";
+  if (!isoCodes.includes(s("country")))
+    return "Select your country of residence.";
   if (upwork)
     return s("method") === "upwork"
       ? ""
@@ -64,8 +63,8 @@ export function validateSupplier(
     ["RU", "BY"].includes(s("country"))
   )
     return "This payout country is not supported.";
-  if (!methodsFor(s("country")).includes(s("method") as never))
-    return "Choose a supported payment method.";
+  if (s("method") !== paymentMethodFor(s("country")))
+    return "Use the payment method for your selected country.";
   if (!s("accountHolder")) return "Enter the account holder name.";
   if (
     s("method") === "iban" &&
@@ -80,13 +79,38 @@ export function validateSupplier(
       !s("bankName"))
   )
     return "Enter bank name, account number and valid SWIFT/BIC.";
+  return "";
+}
+export function validateSupplier(
+  d: Record<string, unknown>,
+  upwork = false,
+): string {
+  const paymentError = validatePaymentDetails(d, upwork);
+  if (paymentError) return paymentError;
+  const value = (key: string) =>
+    typeof d[key] === "string" ? d[key].trim() : "";
+  if (d.supplierType !== "individual") return "Select Individual.";
+  if (!isoCodes.includes(value("citizenship")))
+    return "Select your citizenship.";
   if (
-    s("method") === "us_wire" &&
-    (!validRouting(s("routingNumber")) ||
-      !/^\d{4,17}$/.test(s("accountNumber")) ||
-      !s("bankName"))
+    !Object.prototype.hasOwnProperty.call(
+      nationalIdTypes,
+      value("nationalIdType"),
+    )
   )
-    return "Enter a valid US routing number, account number and bank name.";
+    return "Select your national ID type.";
+  if (!value("nationalIdNumber")) return "Enter your national ID number.";
+  if (!value("taxId")) return "Enter your tax identification number (TIN).";
+  const phone = value("contactPhone");
+  if (
+    !/^\+?[\d ().-]+$/.test(phone) ||
+    !/^\d{7,15}$/.test(phone.replace(/\D/g, ""))
+  )
+    return "Enter a valid contact phone number.";
+  if (!value("residentialAddress")) return "Enter your residential address.";
+  if (d.confirmed !== true) return "Confirm that your details are accurate.";
+  if (d.privacyAccepted !== true)
+    return "Agree to the Privacy Policy to continue.";
   return "";
 }
 export function safeUrl(s: string) {

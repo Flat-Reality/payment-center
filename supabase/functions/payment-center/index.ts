@@ -1,6 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import nodemailer from "npm:nodemailer@7.0.10";
-import { validateSupplier, safeUrl, countries } from "../../../src/policy.ts";
+import {
+  validateSupplier,
+  safeUrl,
+  countries,
+  privacyPolicyUrl,
+} from "../../../src/policy.ts";
 import { processPaymentMail } from "./mail.ts";
 
 const db = createClient(
@@ -258,14 +263,32 @@ Deno.serve(async (request) => {
       const revision = await result(
         db
           .from("payment_revisions")
-          .select("*")
+          .select("status,reason,created_at")
           .eq("member_id", member.id)
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle(),
       );
+      const approved = member.approved_supplier;
       return json({
-        member,
+        member: {
+          active: member.active,
+          email: member.email,
+          payment_method: member.payment_method,
+          company_share: member.company_share,
+          approved_supplier: approved
+            ? {
+                legalName: approved.legalName,
+                taxCountry: approved.taxCountry,
+                citizenship: approved.citizenship,
+                country: approved.country,
+                accountHolder: approved.accountHolder,
+                iban: String(approved.iban || "").slice(-4),
+                accountNumber: String(approved.accountNumber || "").slice(-4),
+                method: approved.method,
+              }
+            : null,
+        },
         allocations,
         groups: await withIcons(groups || []),
         revision,
@@ -529,14 +552,26 @@ Deno.serve(async (request) => {
         "swift",
         "accountNumber",
         "routingNumber",
-        "taxCountry",
         "citizenship",
         "taxId",
+        "supplierType",
+        "nationalIdType",
+        "nationalIdNumber",
+        "contactPhone",
+        "residentialAddress",
       ];
       const supplier: Record<string, unknown> = Object.fromEntries(
-        keys.map((k) => [k, text(p.data?.[k], k === "taxId" ? 100 : 180)]),
+        keys.map((k) => [
+          k,
+          text(
+            typeof p.data?.[k] === "string" ? p.data[k] : "",
+            k === "residentialAddress" ? 500 : 180,
+          ),
+        ]),
       );
       supplier.confirmed = p.data?.confirmed === true;
+      supplier.privacyAccepted = p.data?.privacyAccepted === true;
+      supplier.taxCountry = supplier.country;
       supplier.iban = String(supplier.iban).replace(/\s/g, "").toUpperCase();
       supplier.swift = String(supplier.swift).toUpperCase();
       const problem = validateSupplier(
@@ -544,10 +579,11 @@ Deno.serve(async (request) => {
         actor.payment_method === "upwork",
       );
       if (problem) return json({ error: problem }, 400);
+      supplier.privacyPolicyUrl = privacyPolicyUrl;
+      supplier.privacyAcceptedAt = new Date().toISOString();
       // Do not store stale hidden bank fields after switching method or using Upwork.
       if (supplier.method === "upwork")
         for (const k of [
-          "country",
           "accountHolder",
           "iban",
           "bankName",
@@ -561,8 +597,6 @@ Deno.serve(async (request) => {
           supplier[k] = "";
       if (supplier.method === "swift")
         for (const k of ["iban", "routingNumber"]) supplier[k] = "";
-      if (supplier.method === "us_wire")
-        for (const k of ["iban", "swift"]) supplier[k] = "";
       data = { data: supplier };
     }
     if (action === "invite") {
