@@ -1,3 +1,5 @@
+import type { RoyaltyPortfolio } from "./royalties";
+
 export type SupplierData = {
   legalName: string;
   country: string;
@@ -27,7 +29,6 @@ export type Member = {
   workspace_id: string | null;
   entra_object_id: string | null;
   payment_method: "bank" | "upwork";
-  company_share: number;
   approved_supplier: SupplierData | null;
 };
 export type Group = {
@@ -65,6 +66,7 @@ export type WorkspacePerson = {
   payment_method: "bank" | "upwork";
 };
 export type Snapshot = {
+  royaltyPortfolio?: RoyaltyPortfolio;
   member: Member;
   admin: boolean;
   members: Member[];

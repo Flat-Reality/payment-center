@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { royaltyPortfolio } from "../src/royalties";
 import {
   validIban,
   validRouting,
@@ -10,6 +11,24 @@ import {
   paymentMethodFor,
   safeUrl,
 } from "../src/policy";
+
+test("portfolio weights projects equally and includes missing shares as zero", () => {
+  const groups = [
+    { id: "a1", project: "Project A" },
+    { id: "a2", project: " project a " },
+    { id: "b1", project: "Project B" },
+    { id: "other", project: "" },
+  ];
+  assert.deepEqual(
+    royaltyPortfolio(groups, [
+      { group_id: "a1", share: 40 },
+      { group_id: "other", share: 90 },
+    ]),
+    { share: 10, projectCount: 2 },
+  );
+  assert.deepEqual(royaltyPortfolio(groups, []), { share: 0, projectCount: 2 });
+  assert.deepEqual(royaltyPortfolio([], []), { share: null, projectCount: 0 });
+});
 
 test("bank validation, payout restrictions and explicit confirmation", () => {
   assert.equal(validIban("GB82 WEST 1234 5698 7654 32"), true);

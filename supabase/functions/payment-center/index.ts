@@ -7,6 +7,7 @@ import {
   privacyPolicyUrl,
 } from "../../../src/policy.ts";
 import { processPaymentMail } from "./mail.ts";
+import { royaltyPortfolio } from "../../../src/royalties.ts";
 
 const db = createClient(
   Deno.env.get("SUPABASE_URL") || "",
@@ -270,12 +271,20 @@ Deno.serve(async (request) => {
           .maybeSingle(),
       );
       const approved = member.approved_supplier;
+      const portfolioGroups = await result(
+        db.from("payment_groups").select("id,project"),
+      );
+      const portfolio = royaltyPortfolio(
+        portfolioGroups || [],
+        allocations || [],
+      );
       return json({
         member: {
           active: member.active,
           email: member.email,
           payment_method: member.payment_method,
-          company_share: member.company_share,
+          company_share: portfolio.share,
+          royalty_portfolio_share: portfolio.share,
           approved_supplier: approved
             ? {
                 legalName: approved.legalName,
@@ -507,6 +516,9 @@ Deno.serve(async (request) => {
         : ids.length
           ? await result(db.from("payment_groups").select("*").in("id", ids))
           : [];
+      const portfolioGroups = admin
+        ? groups
+        : await result(db.from("payment_groups").select("id,project"));
       const revisions = await result(
         (admin
           ? db.from("payment_revisions").select("*")
@@ -520,6 +532,12 @@ Deno.serve(async (request) => {
         : [];
       return json({
         member: actor,
+        royaltyPortfolio: royaltyPortfolio(
+          portfolioGroups || [],
+          (allocations || []).filter(
+            (allocation) => allocation.member_id === actor.id,
+          ),
+        ),
         admin,
         members,
         groups: await withIcons(groups || []),
@@ -623,7 +641,12 @@ Deno.serve(async (request) => {
         fail("This Workspace profile needs a valid email.");
       data = { ...mapped, id: p.id, workspace_id: mapped.id };
     }
-    if (action === "company_share" || action === "save_allocation") {
+    if (action === "company_share")
+      return json(
+        { error: "Portfolio share is calculated from project royalties." },
+        400,
+      );
+    if (action === "save_allocation") {
       const share = Number(p.share);
       if (!Number.isFinite(share) || share < 0 || share > 100)
         fail("Share must be between 0 and 100.");

@@ -1,3 +1,4 @@
+import { royaltyPortfolio } from "./royalties";
 import type { Snapshot } from "./types";
 export const demo: Snapshot = {
   member: {
@@ -8,7 +9,6 @@ export const demo: Snapshot = {
     workspace_id: "FR-DEMO",
     entra_object_id: "demo",
     payment_method: "bank",
-    company_share: 3.5,
     approved_supplier: null,
   },
   admin: true,
@@ -65,6 +65,7 @@ export const demo: Snapshot = {
   ],
   revisions: [],
 };
+demo.royaltyPortfolio = royaltyPortfolio(demo.groups, demo.allocations);
 demo.members = [
   demo.member,
   {
@@ -74,6 +75,5 @@ demo.members = [
     email: "jordan@example.com",
     workspace_id: null,
     entra_object_id: null,
-    company_share: 0,
   },
 ];

@@ -33,6 +33,7 @@ import {
   setPaymentToken,
 } from "./api";
 
+import { royaltyPortfolio } from "./royalties";
 import type {
   Snapshot,
   SupplierData,
@@ -1090,15 +1091,20 @@ function Royalties({
         </div>
       </div>
       <section className="card royalty-hero">
-        <Donut share={s.member.company_share} />
+        {s.royaltyPortfolio?.share != null && (
+          <Donut share={s.royaltyPortfolio.share} />
+        )}
         <div>
-          <h2>Flat Reality revenue share</h2>
-          <div className="legend">
-            <span />
-            <small>Your share</small>
-            <span className="remaining" />
-            <small>Remaining pool</small>
-          </div>
+          <h2>Royalties across all projects</h2>
+          {s.royaltyPortfolio?.share != null ? (
+            <p className="muted">
+              {s.royaltyPortfolio.projectCount}{" "}
+              {s.royaltyPortfolio.projectCount === 1 ? "project" : "projects"},
+              weighted equally.
+            </p>
+          ) : (
+            <p className="muted">No project royalty total available yet.</p>
+          )}
         </div>
       </section>
       <div className="section-heading project-heading">
@@ -1632,8 +1638,7 @@ function MemberEditor({
   close: () => void;
   save: (a: string, d: Record<string, unknown>) => Promise<void>;
 }) {
-  const [share, setShare] = useState(String(member.company_share)),
-    [gid, setGid] = useState(s.groups[0]?.id || ""),
+  const [gid, setGid] = useState(s.groups[0]?.id || ""),
     [portion, setPortion] = useState(""),
     [contract, setContract] = useState(""),
     [values, setValues] = useState<Record<string, string>>({});
@@ -1670,22 +1675,6 @@ function MemberEditor({
       <p className="tiny muted">
         Payment Center access is independent of Workspace employment status.
       </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save("company_share", { id: member.id, share: Number(share) });
-        }}
-      >
-        <Field
-          label="Flat Reality revenue share (%)"
-          type="number"
-          value={share}
-          onChange={setShare}
-        />
-        <Button secondary type="submit" disabled={busy}>
-          Save revenue share
-        </Button>
-      </form>
       <hr />
       <h3>Group participation & contract</h3>
       {s.groups.length ? (
@@ -1853,15 +1842,6 @@ function demoMutation(
     next.members = next.members.map((m) =>
       m.id === p.id ? { ...m, active: Boolean(p.active) } : m,
     );
-  if (action === "company_share") {
-    const share = Number(p.share);
-    if (!Number.isFinite(share) || share < 0 || share > 100)
-      throw new Error("Share must be between 0 and 100.");
-    next.members = next.members.map((m) =>
-      m.id === p.id ? { ...m, company_share: share } : m,
-    );
-    if (next.member.id === p.id) next.member.company_share = share;
-  }
   if (action === "invite") {
     if (next.members.some((m) => m.email === p.email))
       throw new Error("This contributor already exists.");
@@ -1872,7 +1852,6 @@ function demoMutation(
       name: "",
       workspace_id: null,
       entra_object_id: null,
-      company_share: 0,
       approved_supplier: null,
     });
   }
@@ -1886,7 +1865,6 @@ function demoMutation(
       workspace_id: w.id,
       entra_object_id: w.entra_object_id,
       payment_method: w.payment_method,
-      company_share: 0,
       approved_supplier: null,
     });
   }
@@ -1911,5 +1889,11 @@ function demoMutation(
       values: p.values as Record<string, string>,
     });
   }
+  next.royaltyPortfolio = royaltyPortfolio(
+    next.groups,
+    next.allocations.filter(
+      (allocation) => allocation.member_id === next.member.id,
+    ),
+  );
   return next;
 }
