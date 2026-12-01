@@ -1,6 +1,4 @@
-import type { Allocation, Group } from "./types.ts";
-
-export type RoyaltyPortfolio = { share: number | null; projectCount: number };
+import type { Allocation, Group, RoyaltyPortfolio } from "./types.ts";
 
 export function royaltyPortfolio(
   groups: Pick<Group, "id" | "project">[],
