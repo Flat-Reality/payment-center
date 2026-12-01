@@ -134,13 +134,6 @@ textarea {
   color: var(--muted);
   font-size: 14px;
 }
-.nav-caption {
-  font-size: 12px;
-  letter-spacing: 1.3px;
-  color: var(--muted);
-  margin: 29px 12px 12px;
-  font-weight: 600;
-}
 .nav-item {
   width: 100%;
   display: flex;
@@ -238,24 +231,6 @@ textarea {
 .content {
   min-width: 0;
 }
-.topbar {
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 26px;
-}
-.topbar > span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.topbar strong {
-  font-weight: 500;
-  color: var(--text);
-}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -294,14 +269,6 @@ textarea {
   margin-bottom: 28px;
   gap: 15px;
 }
-.eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  color: #7f00ff;
-  margin-bottom: 9px;
-}
 .page-heading .muted {
   margin-top: 10px;
 }
@@ -319,37 +286,7 @@ textarea {
   display: grid;
   place-items: center;
 }
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px;
-  margin-bottom: 23px;
-}
-.metric {
-  padding: 21px;
-}
-.metric-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: var(--muted);
-  font-size: 13px;
-  gap: 10px;
-}
-.metric-label svg {
-  color: #a1a1aa;
-}
-.metric > strong {
-  display: block;
-  font-size: 21px;
-  letter-spacing: -0.5px;
-  font-weight: 600;
-  margin: 13px 0 7px;
-}
-.metric small {
-  font-size: 12px;
-  color: var(--muted);
-}
+
 .section-heading {
   display: flex;
   align-items: center;
@@ -385,20 +322,6 @@ textarea {
   background: #7f00ff08;
   border-radius: 15px;
 }
-.setup-stages {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 27px;
-}
-.setup-stages span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.setup-stages b,
 .step-tabs b {
   font-size: 12px;
   width: 20px;
@@ -450,24 +373,6 @@ textarea {
 .btn.secondary:hover {
   background: #7f00ff07;
 }
-.quiet-note {
-  margin-top: 22px;
-  display: flex;
-  gap: 11px;
-  padding: 5px 3px;
-  color: var(--muted);
-}
-.quiet-note svg {
-  margin-top: 2px;
-}
-.quiet-note strong {
-  font-size: 13px;
-  font-weight: 500;
-}
-.quiet-note p {
-  font-size: 12px;
-  margin-top: 3px;
-}
 .content-footer {
   display: flex;
   justify-content: space-between;
@@ -477,11 +382,7 @@ textarea {
   padding: 22px 0;
   border-top: 1px solid var(--border);
 }
-.content-footer a {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
+
 .royalty-hero {
   display: flex;
   align-items: center;
@@ -537,20 +438,6 @@ textarea {
 }
 .legend small {
   font-size: 12px;
-}
-.hero-stat {
-  margin-left: auto;
-  border-left: 1px solid var(--border);
-  padding-left: 25px;
-}
-.hero-stat strong {
-  font-size: 32px;
-  font-weight: 500;
-  display: block;
-}
-.hero-stat span {
-  font-size: 12px;
-  color: var(--muted);
 }
 .project-heading {
   margin-top: 34px;
@@ -632,9 +519,7 @@ textarea {
   font-size: 17px;
   margin: 6px 0;
 }
-.project-body p.muted {
-  min-height: 42px;
-}
+
 .project-bottom {
   display: flex;
   align-items: center;
@@ -977,100 +862,7 @@ textarea {
 .review-table strong {
   font-weight: 500;
 }
-.login-page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  padding: 50px 35px;
-}
-.login-layout {
-  width: 100%;
-  max-width: 1000px;
-  margin: auto;
-  display: grid;
-  grid-template-columns: 1fr 400px;
-  gap: 70px;
-  align-items: center;
-}
-.login-brand .brand-icon {
-  margin-bottom: 28px;
-}
-.login-brand h1 {
-  font-size: 48px;
-  letter-spacing: -1.5px;
-  margin: 15px 0 25px;
-}
-.login-description {
-  font-size: 23px;
-  line-height: 1.5;
-  letter-spacing: -0.4px;
-}
-.login-description span {
-  color: var(--muted);
-}
-.login-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 40px;
-}
-.login-card {
-  padding: 30px;
-}
-.login-card h2 {
-  font-size: 27px;
-  margin: 20px 0 10px;
-}
-.login-card form > .btn {
-  width: 100%;
-  margin-top: 8px;
-}
-.login-card .tiny {
-  margin-top: 25px;
-}
-.login-card > .text-btn {
-  margin-top: 13px;
-}
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font-size: 12px;
-  margin: 25px 0;
-}
-.divider:before,
-.divider:after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-.entra-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  padding: 12px 10px;
-  border: 1px solid #1686c83a;
-  border-radius: 7px;
-  font-size: 13px;
-  color: #1686c8;
-  background: #1686c804;
-}
-.entra-button img {
-  height: 20px;
-  width: 20px;
-}
-.login-page > footer {
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
-  padding-top: 50px;
-}
+
 .loading {
   min-height: 100vh;
   display: flex;
@@ -1100,18 +892,10 @@ textarea {
     gap: 20px;
     padding: 16px;
   }
-  .metric {
-    padding: 16px;
-  }
-  .metric > strong {
-    font-size: 18px;
-  }
+
   .royalty-hero {
     gap: 20px;
     padding: 23px;
-  }
-  .hero-stat {
-    display: none;
   }
   .royalty-hero h2 {
     font-size: 19px;
@@ -1151,7 +935,6 @@ textarea {
   .brand strong {
     font-size: 14px;
   }
-  .sidebar .nav-caption,
   .sidebar-bottom .workspace-link,
   .sidebar-bottom .identity {
     display: none;
@@ -1182,10 +965,6 @@ textarea {
   .signout svg {
     width: 17px;
   }
-  .topbar {
-    margin-bottom: 15px;
-    height: 25px;
-  }
   .page-heading {
     margin: 24px 0;
   }
@@ -1202,27 +981,7 @@ textarea {
     width: 43px;
     height: 43px;
   }
-  .summary-grid {
-    gap: 8px;
-  }
-  .metric {
-    padding: 13px 10px;
-  }
-  .metric > strong {
-    font-size: 16px;
-    margin: 10px 0 5px;
-  }
-  .metric small {
-    font-size: 12px;
-    line-height: 1.6;
-    display: block;
-  }
-  .metric-label {
-    font-size: 12px;
-  }
-  .metric-label svg {
-    display: none;
-  }
+
   .supplier-card,
   .padded {
     padding: 20px;
@@ -1264,10 +1023,6 @@ textarea {
   .project-body {
     padding: 22px;
   }
-  .content-footer {
-    font-size: 8px;
-    gap: 10px;
-  }
   .modal-backdrop {
     padding: 12px;
   }
@@ -1291,9 +1046,6 @@ textarea {
   .step-tabs span {
     font-size: 12px;
   }
-  .quiet-note p {
-    font-size: 12px;
-  }
   .notice.preview {
     align-items: flex-start;
     font-size: 12px;
@@ -1304,36 +1056,7 @@ textarea {
   .tabs button {
     font-size: 13px;
   }
-  .login-page {
-    padding: 30px 20px;
-  }
-  .login-layout {
-    grid-template-columns: 1fr;
-    gap: 30px;
-    max-width: 420px;
-  }
-  .login-brand h1 {
-    font-size: 38px;
-    margin-bottom: 12px;
-  }
-  .login-description {
-    font-size: 18px;
-  }
-  .login-description br {
-    display: none;
-  }
-  .login-description span {
-    display: block;
-  }
-  .login-foot {
-    margin-top: 17px;
-  }
-  .login-brand .brand-icon {
-    margin-bottom: 18px;
-  }
-  .login-card {
-    padding: 25px;
-  }
+
   .review-table {
     font-size: 12px;
   }
@@ -1349,9 +1072,6 @@ textarea {
   }
   .badge.purple,
   .nav-item.active {
-    color: #be8dff;
-  }
-  .eyebrow {
     color: #be8dff;
   }
   .brand-icon {
@@ -1383,9 +1103,6 @@ textarea {
   .card {
     box-shadow: none;
   }
-  .entra-button {
-    color: #71c9ee;
-  }
   .donut strong {
     color: #fafafa;
   }
@@ -1399,10 +1116,7 @@ textarea {
 .btn {
   min-height: 44px;
 }
-.login-card .muted,
-.page-heading > .muted {
-  font-size: 14px;
-}
+
 .global-error {
   position: fixed;
   top: 20px;
@@ -1413,39 +1127,11 @@ textarea {
   background: var(--surface) !important;
   box-shadow: 0 12px 40px #0002;
 }
-.metric-label {
-  line-height: 1.6;
-}
+
 .content-footer {
   line-height: 1.7;
 }
-.nav-caption {
-  font-size: 12px;
-}
 @media (max-width: 480px) {
-  .summary-grid {
-    grid-template-columns: 1fr;
-  }
-  .metric {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 12px;
-    padding: 15px;
-  }
-  .metric > strong {
-    font-size: 19px;
-    margin: 0;
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    text-align: right;
-  }
-  .metric-label {
-    font-size: 13px;
-  }
-  .metric small {
-    font-size: 12px;
-  }
   .section-heading {
     flex-wrap: wrap;
   }
@@ -1480,9 +1166,6 @@ textarea {
   .detail-grid {
     grid-template-columns: 1fr;
   }
-  .login-card {
-    padding: 22px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -1509,4 +1192,100 @@ textarea {
 .group-row .group-icon {
   width: 40px;
   height: 40px;
+}
+
+/* Sign-in and mobile navigation */
+.login-page {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-rows: 1fr auto;
+  padding: 24px;
+}
+.login-layout {
+  display: grid;
+  align-content: center;
+  gap: 24px;
+  max-width: 380px;
+  margin: 0 auto;
+}
+.login-layout h1 {
+  text-align: center;
+  font-size: clamp(24px, 5vw, 32px);
+}
+.login-card {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+}
+.login-card .text-btn {
+  justify-self: center;
+  margin: 0;
+}
+.login-card .btn {
+  width: 100%;
+}
+.signin-icon {
+  width: 20px;
+  height: 20px;
+}
+.content-footer {
+  display: block;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 12px;
+}
+.login-page > .content-footer {
+  margin: 0;
+  padding: 16px 0 0;
+}
+.section-nav {
+  margin-top: 16px;
+}
+.supplier-card > .card-actions,
+.supplier-card > .muted + .card-actions {
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .shell {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+  .sidebar .section-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    margin: 0;
+    padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    border-radius: 24px 24px 0 0;
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 -6px 24px #0001;
+  }
+  .section-nav .nav-item {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 4px;
+    min-height: 58px;
+    border-radius: 18px;
+    font-size: 12px;
+  }
+  .section-nav .nav-item.active {
+    background: transparent;
+  }
+  .section-nav .nav-item > svg:first-child {
+    width: 21px;
+    height: 21px;
+  }
+  .sidebar .brand {
+    border: 0;
+    padding-bottom: 0;
+  }
 }

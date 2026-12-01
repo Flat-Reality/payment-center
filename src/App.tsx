@@ -20,12 +20,8 @@ import {
   Search,
   X,
   FileText,
-  Landmark,
-  Globe2,
-  Clock3,
   CircleCheck,
   Layers3,
-  Users,
   RefreshCw,
   Link2,
 } from "lucide-react";
@@ -289,6 +285,7 @@ export default function App() {
     [busy, setBusy] = useState(false),
     [email, setEmail] = useState(""),
     [code, setCode] = useState(""),
+    [showEmail, setShowEmail] = useState(false),
     [sent, setSent] = useState(false),
     [selected, setSelected] = useState<string | null>(null),
     [preview, setPreview] = useState(false);
@@ -345,109 +342,102 @@ export default function App() {
   if (loading)
     return (
       <div className="loading">
-        <img src={icon} alt="" />
-        <p>Loading Payment Center</p>
+        <p>Loading…</p>
       </div>
     );
   if (!snapshot)
     return (
       <main className="login-page">
         <div className="login-layout">
-          <div className="login-brand">
-            <div className="brand-icon">
-              <img src={icon} alt="" />
-            </div>
-            <p className="eyebrow">Flat Reality Entertainment Group</p>
-            <h1>Payment Center</h1>
-            <p className="login-description">
-              Your contribution.
-              <br />
-              Your participation.
-              <br />
-              <span>All in one place.</span>
-            </p>
-            <div className="login-foot">
-              <ShieldCheck size={16} /> An invitation-only space for our
-              contributors.
-            </div>
-          </div>
-          <section className="login-card card">
-            <Badge tone="purple">Welcome to Flat Reality</Badge>
-            <h2>{sent ? "Check your inbox" : "Welcome back"}</h2>
-            <p className="muted">
-              {sent
-                ? `Enter the six-digit code sent to ${email}, if this email has an active invitation.`
-                : "Sign in to manage your supplier profile and explore your royalties."}
-            </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void run(async () => {
-                  if (sent) {
-                    const result = await api<{ token: string }>("verify_code", {
-                      email,
-                      code,
-                    });
-                    setPaymentToken(result.token);
-                    await refresh();
-                  } else {
-                    await api("request_code", { email });
-                    setSent(true);
-                  }
-                });
-              }}
-            >
-              {sent ? (
-                <label className="field">
-                  <span>Email code</span>
-                  <input
-                    autoFocus
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    required
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  />
-                </label>
-              ) : (
-                <Field
-                  label="Invited email address"
-                  type="email"
-                  value={email}
-                  onChange={setEmail}
-                  required
-                />
-              )}
-              <Button type="submit" disabled={busy}>
-                {sent ? "Verify & sign in" : "Send sign-in code"}
-                <ArrowRight size={17} />
-              </Button>
-            </form>
-            {sent ? (
-              <button
-                className="text-btn"
-                onClick={() => {
-                  setSent(false);
-                  setCode("");
-                }}
-              >
-                Use another email or request a new code
-              </button>
+          <h1>Flat Reality Workspace</h1>
+          <section className="login-card">
+            {!showEmail ? (
+              <>
+                <Button disabled={busy} onClick={() => void run(entraLogin)}>
+                  <img className="signin-icon" src={entra} alt="" />
+                  Sign in with Microsoft Entra ID
+                </Button>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setError("");
+                    setShowEmail(true);
+                  }}
+                >
+                  Sign in with email
+                </button>
+              </>
             ) : (
               <>
-                <div className="divider">
-                  <span>or use your Workspace identity</span>
-                </div>
-                <button
-                  className="entra-button"
-                  disabled={busy}
-                  onClick={() => void run(entraLogin)}
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void run(async () => {
+                      if (sent) {
+                        const result = await api<{ token: string }>(
+                          "verify_code",
+                          { email, code },
+                        );
+                        setPaymentToken(result.token);
+                        await refresh();
+                      } else {
+                        await api("request_code", { email });
+                        setSent(true);
+                      }
+                    });
+                  }}
                 >
-                  <img src={entra} alt="" />
-                  Continue with Entra ID
-                  <ArrowUpRight size={16} />
+                  {sent ? (
+                    <label className="field">
+                      <span>Six-digit code sent to {email}</span>
+                      <input
+                        autoFocus
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        required
+                        value={code}
+                        onChange={(event) =>
+                          setCode(event.target.value.replace(/\D/g, ""))
+                        }
+                      />
+                    </label>
+                  ) : (
+                    <Field
+                      label="Invited email address"
+                      type="email"
+                      value={email}
+                      onChange={setEmail}
+                      required
+                    />
+                  )}
+                  <Button type="submit" disabled={busy}>
+                    {sent ? "Sign in" : "Send code"}
+                  </Button>
+                </form>
+                {sent && (
+                  <button
+                    className="text-btn"
+                    onClick={() => {
+                      setSent(false);
+                      setCode("");
+                      setError("");
+                    }}
+                  >
+                    Use another email or resend code
+                  </button>
+                )}
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setShowEmail(false);
+                    setSent(false);
+                    setCode("");
+                    setError("");
+                  }}
+                >
+                  <ArrowLeft size={16} /> Back
                 </button>
               </>
             )}
@@ -456,25 +446,15 @@ export default function App() {
                 {error}
               </div>
             )}
-            <p className="tiny muted">
-              Access is limited to invited contributors. Your Workspace profile
-              is optional.
-            </p>
             {demoMode && (
               <button className="text-btn" onClick={startDemo}>
-                Open design preview · sample data
+                Open design preview
               </button>
-            )}
-            {!supabase && !demoMode && (
-              <div className="notice">
-                The secure service is being connected. Sign-in will be available
-                once setup is complete.
-              </div>
             )}
           </section>
         </div>
-        <footer>
-          © {new Date().getFullYear()} Flat Reality Entertainment Group
+        <footer className="content-footer">
+          © Flat Reality Entertainment Group 2026
         </footer>
       </main>
     );
@@ -498,21 +478,21 @@ export default function App() {
               <span>Payment Center</span>
             </div>
           </div>
-          <p className="nav-caption">YOUR PAYMENT CENTER</p>
-          <nav aria-label="Main navigation">
+          <nav className="section-nav" aria-label="Main navigation">
             {nav.map(({ id, label, Icon }) => (
               <button
                 key={id}
                 className={`nav-item ${view === id ? "active" : ""}`}
                 aria-current={view === id ? "page" : undefined}
                 onClick={() => {
+                  if (view !== id || selected) window.scrollTo(0, 0);
                   setView(id);
                   setSelected(null);
                   setError("");
                 }}
               >
                 <Icon size={19} />
-                {label}
+                <span>{label}</span>
                 {view === id && <ChevronRight size={16} />}
               </button>
             ))}
@@ -546,11 +526,13 @@ export default function App() {
             </div>
             <button
               className="text-btn signout"
+              aria-label="Sign out"
               onClick={() =>
                 void run(async () => {
                   if (!preview) await logout().catch(() => undefined);
                   setSnapshot(null);
                   setPreview(false);
+                  setShowEmail(false);
                   setSent(false);
                   setCode("");
                 })
@@ -562,16 +544,6 @@ export default function App() {
           </div>
         </aside>
         <main className="content">
-          <header className="topbar">
-            <span>
-              Payment Center <ChevronRight size={13} />{" "}
-              <strong>{nav.find((n) => n.id === view)?.label}</strong>
-            </span>
-            <Badge tone="green">
-              <span className="status-dot" />
-              {preview ? "Design preview" : "Private portal"}
-            </Badge>
-          </header>
           {preview && (
             <div className="notice preview">
               Sample data · Changes stay in this preview and no emails are sent.
@@ -611,11 +583,7 @@ export default function App() {
             <Admin s={s} busy={busy} run={run} mutate={mutate} />
           )}
           <footer className="content-footer">
-            <span>Flat Reality Entertainment Group</span>
-            <a href="mailto:legal@flatreality.eu">
-              Need help? Contact us
-              <ArrowUpRight size={13} />
-            </a>
+            © Flat Reality Entertainment Group 2026
           </footer>
         </main>
       </div>
@@ -669,56 +637,10 @@ function Supplier({
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Your details, kept together</p>
           <h1>Supplier</h1>
-          <p className="muted">
-            Set up how you receive payments from Flat Reality.
-          </p>
         </div>
         <div className="heading-icon">
           <UserRound size={27} />
-        </div>
-      </div>
-      <div className="summary-grid">
-        <div className="card metric">
-          <span className="metric-label">
-            Profile status
-            <CircleCheck size={17} />
-          </span>
-          <strong>
-            {pending ? "In review" : approved ? "Approved" : "Not set up"}
-          </strong>
-          <small>
-            {pending
-              ? "Your update is awaiting approval."
-              : approved
-                ? "Your approved details are on file."
-                : "A few details, then you’re ready."}
-          </small>
-        </div>
-        <div className="card metric">
-          <span className="metric-label">
-            Payment channel
-            <Landmark size={17} />
-          </span>
-          <strong>{upwork ? "Upwork" : "Bank transfer"}</strong>
-          <small>
-            {s.member.workspace_id
-              ? "Linked from your Workspace profile"
-              : "Managed in Payment Center"}
-          </small>
-        </div>
-        <div className="card metric">
-          <span className="metric-label">
-            Account type
-            <UserRound size={17} />
-          </span>
-          <strong>
-            {s.member.workspace_id
-              ? "Workspace contributor"
-              : "External contributor"}
-          </strong>
-          <small>One profile for all your participation.</small>
         </div>
       </div>
       {latest?.status === "rejected" && (
@@ -728,22 +650,9 @@ function Supplier({
       )}
       <section className="card supplier-card">
         <div className="section-heading">
-          <div>
-            <h2>
-              {step ? "Complete your supplier profile" : "Payment details"}
-            </h2>
-            <p className="muted">
-              {step
-                ? "Review all information before submitting."
-                : "Your bank details and tax information, in one place."}
-            </p>
-          </div>
+          <h2>{step === 2 ? "Tax information" : "Payment details"}</h2>
           <Badge tone={pending ? "amber" : approved ? "green" : "neutral"}>
-            {pending
-              ? "Pending approval"
-              : approved
-                ? "Verified by admin"
-                : "Setup required"}
+            {pending ? "In review" : approved ? "Approved" : "Not set up"}
           </Badge>
         </div>
         {upwork && (
@@ -792,32 +701,15 @@ function Supplier({
                 />
               </div>
             ) : (
-              <div className="setup-empty">
-                <div className="empty-icon">
-                  <Landmark size={29} />
-                </div>
-                <h3>Let’s get your details ready</h3>
-                <p className="muted">
-                  {upwork
-                    ? "Confirm your legal name and tax information."
-                    : "Choose your bank country, add payment details, and confirm your tax information."}
-                </p>
-                <div className="setup-stages">
-                  <span>
-                    <b>1</b>Payment details
-                  </span>
-                  <ChevronRight size={15} />
-                  <span>
-                    <b>2</b>Tax information
-                  </span>
-                </div>
-              </div>
+              <p className="muted">
+                {pending
+                  ? "We’ll email you when your details have been reviewed."
+                  : upwork
+                    ? "Add your name and tax information."
+                    : "Add your bank and tax details."}
+              </p>
             )}
             <div className="card-actions">
-              <span className="tiny muted">
-                <ShieldCheck size={14} />
-                Changes are reviewed before they take effect.
-              </span>
               <Button disabled={pending || busy} onClick={() => setStep(1)}>
                 {pending
                   ? "Awaiting review"
@@ -1015,16 +907,6 @@ function Supplier({
           </form>
         )}
       </section>
-      <div className="quiet-note">
-        <ShieldCheck size={20} />
-        <div>
-          <strong>Your details stay private</strong>
-          <p>
-            Only you and authorized Flat Reality administrators can access your
-            supplier information.
-          </p>
-        </div>
-      </div>
     </>
   );
 }
@@ -1057,9 +939,6 @@ function Royalties({
         </button>
         <div className="page-heading">
           <div>
-            <p className="eyebrow">
-              {group.project || "Flat Reality participation"}
-            </p>
             <h1>{group.name}</h1>
             <p className="muted">{group.description}</p>
           </div>
@@ -1070,8 +949,7 @@ function Royalties({
         <div className="card royalty-hero">
           <Donut share={allocation.share} />
           <div>
-            <Badge tone="purple">Your royalty participation</Badge>
-            <h2>{percentage(allocation.share)} of this group’s pool</h2>
+            <h2>Group royalty share</h2>
             <p className="muted">{group.basis}</p>
             <div className="legend">
               <span />
@@ -1101,17 +979,11 @@ function Royalties({
                 Open your contract
               </Link>
             ) : (
-              <p className="muted">
-                Your contract link has not been added yet. Documents are shared
-                separately.
-              </p>
+              <p className="muted">No agreement has been added yet.</p>
             )}
           </section>
           <section className="card padded">
             <h2>Transparency reports</h2>
-            <p className="muted">
-              Published information about this royalty group.
-            </p>
             {group.reports.length ? (
               group.reports.map((r, i) => (
                 <Link key={i} url={r.url}>
@@ -1133,11 +1005,7 @@ function Royalties({
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Built together. Shared together.</p>
           <h1>Royalties</h1>
-          <p className="muted">
-            A clear view of your participation in Flat Reality.
-          </p>
         </div>
         <div className="heading-icon">
           <ChartPie size={27} />
@@ -1146,13 +1014,7 @@ function Royalties({
       <section className="card royalty-hero">
         <Donut share={s.member.company_share} />
         <div>
-          <Badge tone="purple">Flat Reality revenue share</Badge>
-          <h2>Your contribution has a share.</h2>
-          <p className="muted">
-            Your contractual participation in Flat Reality revenue.
-            <br />
-            Project royalty shares are shown separately below.
-          </p>
+          <h2>Flat Reality revenue share</h2>
           <div className="legend">
             <span />
             <small>Your share</small>
@@ -1160,19 +1022,11 @@ function Royalties({
             <small>Remaining pool</small>
           </div>
         </div>
-        <div className="hero-stat">
-          <strong>{mine.length.toString().padStart(2, "0")}</strong>
-          <span>Beneficial groups</span>
-        </div>
       </section>
       <div className="section-heading project-heading">
         <div>
-          <h2>Your participation</h2>
-          <p className="muted">
-            Explore your groups, agreements, and transparency reports.
-          </p>
+          <h2>Your groups</h2>
         </div>
-        <Badge>{mine.length} groups</Badge>
       </div>
       {!mine.length ? (
         <section className="card setup-empty">
@@ -1198,21 +1052,15 @@ function Royalties({
                   {g.icon_url && (
                     <img className="group-icon" src={g.icon_url} alt="" />
                   )}
-                  <span>{g.project || "FLAT REALITY"}</span>
+                  <span>{g.project}</span>
                   <ArrowUpRight size={23} />
                 </div>
                 <div className="project-body">
-                  <p className="eyebrow">
-                    {g.project ? "Project royalties" : "Revenue participation"}
-                  </p>
                   <h3>{g.name}</h3>
-                  <p className="muted">
-                    {g.description || "Your group participation and agreement."}
-                  </p>
                   <div className="project-bottom">
                     <div>
                       <strong>{percentage(a.share)}</strong>
-                      <small>Your share of this group</small>
+                      <small>Your share</small>
                     </div>
                     <div className="round-arrow">
                       <ArrowRight size={19} />
@@ -1254,43 +1102,7 @@ function Admin({
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Payment Center administration</p>
           <h1>Admin</h1>
-          <p className="muted">
-            Manage contributors, participation, and supplier approvals.
-          </p>
-        </div>
-        <Badge tone="purple">
-          <ShieldCheck size={14} />
-          Entra administrator
-        </Badge>
-      </div>
-      <div className="summary-grid">
-        <div className="card metric">
-          <span className="metric-label">
-            Contributors
-            <Users size={17} />
-          </span>
-          <strong>{s.members.length}</strong>
-          <small>
-            {s.members.filter((m) => m.active).length} active accounts
-          </small>
-        </div>
-        <div className="card metric">
-          <span className="metric-label">
-            Beneficial groups
-            <ChartPie size={17} />
-          </span>
-          <strong>{s.groups.length}</strong>
-          <small>Company and project participation</small>
-        </div>
-        <div className="card metric">
-          <span className="metric-label">
-            Awaiting review
-            <Clock3 size={17} />
-          </span>
-          <strong>{pending.length}</strong>
-          <small>Supplier profile updates</small>
         </div>
       </div>
       <div className="tabs" role="tablist" aria-label="Admin sections">
