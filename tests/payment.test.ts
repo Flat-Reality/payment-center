@@ -225,6 +225,44 @@ test("database enforces invite-only codes, one-use codes, approval history, acce
     }),
     /exceed/,
   );
+  await cmd("save_group", {
+    group: {
+      id: "",
+      name: "Second group",
+      project: "",
+      description: "",
+      basis: "Pool share",
+      fields: [],
+      reports: [],
+    },
+  });
+  const secondGroup = String(
+    await scalar("select id from payment_groups where name = 'Second group'"),
+  );
+  await cmd("save_allocation", {
+    memberId: member,
+    groupId: secondGroup,
+    share: 25,
+    values: {},
+  });
+  assert.equal(
+    Number(
+      await scalar(
+        "select count(*) from payment_allocations where member_id = $1",
+        [member],
+      ),
+    ),
+    2,
+  );
+  assert.equal(
+    Number(
+      await scalar(
+        "select share from payment_allocations where member_id = $1 and group_id = $2",
+        [member, group],
+      ),
+    ),
+    75,
+  );
   await cmd("submit_supplier", { data: { legalName: "First" } });
   await assert.rejects(
     cmd("submit_supplier", { data: { legalName: "Second" } }),

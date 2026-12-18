@@ -150,7 +150,7 @@ async function identity(request: Request, providerToken: string) {
   if (!providerToken)
     fail("Your Microsoft session expired. Sign in with Entra ID again.");
   const graph = await fetch(
-    "https://graph.microsoft.com/v1.0/me?$select=id,mail,userPrincipalName",
+    "https://graph.microsoft.com/v1.0/me?$select=id,mail,userPrincipalName,displayName",
     { headers: { Authorization: `Bearer ${providerToken}` } },
   );
   if (!graph.ok)
@@ -171,6 +171,7 @@ async function identity(request: Request, providerToken: string) {
   return {
     id,
     email: email(profile.userPrincipalName || profile.mail),
+    name: text(profile.displayName),
     authId: u.id,
   };
 }
@@ -390,7 +391,17 @@ Deno.serve(async (request) => {
     } else {
       const ident = await identity(request, text(p.entraAccessToken, 12000)),
         all = await workspace();
-      const w = all.find((w) => oid(w) === ident.id);
+      const linkedWorkspace = all.find((person) => oid(person) === ident.id);
+      const emailMatches = all.filter(
+        (person) =>
+          email(person.entraEmail || person.workEmail) === ident.email,
+      );
+      const w =
+        linkedWorkspace ??
+        (emailMatches.length === 1 && !oid(emailMatches[0])
+          ? emailMatches[0]
+          : undefined);
+      if (!w && emailMatches.length) fail("Workspace identity mismatch.");
       const adminWorkspace =
         w &&
         email(w.entraEmail || w.workEmail) === adminEmail &&
@@ -403,39 +414,75 @@ Deno.serve(async (request) => {
           .eq("entra_object_id", ident.id)
           .maybeSingle(),
       );
-      if (!actor && w && (admin || w.status !== "suspended")) {
-        // Bind an existing invited admin by its verified Workspace email, never reactivate it.
-        const existing = await result(
-          db
-            .from("payment_members")
-            .select("*")
-            .eq("email", admin ? adminEmail : mapWorkspace(w).email)
-            .maybeSingle(),
-        );
+      // Only a verified sign-in through the tenant-scoped Azure provider can provision.
+      if (action === "snapshot" && (!actor || (!actor.workspace_id && w))) {
+        if (w?.status === "suspended")
+          fail("This Workspace account cannot be linked.");
+        if (!emailPattern.test(ident.email))
+          fail("Microsoft did not return a valid sign-in email.");
+        const workspaceId = w ? text(w.id) : null;
+        const existingByWorkspace = workspaceId
+          ? await result(
+              db
+                .from("payment_members")
+                .select("*")
+                .eq("workspace_id", workspaceId)
+                .maybeSingle(),
+            )
+          : null;
+        const existing =
+          actor ||
+          existingByWorkspace ||
+          (await result(
+            db
+              .from("payment_members")
+              .select("*")
+              .eq("email", ident.email)
+              .maybeSingle(),
+          ));
         if (existing) {
-          if (existing.entra_object_id && existing.entra_object_id !== ident.id)
+          if (
+            (existing.entra_object_id &&
+              existing.entra_object_id !== ident.id) ||
+            (existing.workspace_id && existing.workspace_id !== workspaceId)
+          )
             fail("Account identity mismatch.");
+          const link = db
+            .from("payment_members")
+            .update({ entra_object_id: ident.id, workspace_id: workspaceId })
+            .eq("id", existing.id);
           actor = await result(
-            db
-              .from("payment_members")
-              .update({ entra_object_id: ident.id, workspace_id: text(w.id) })
-              .eq("id", existing.id)
+            (existing.entra_object_id
+              ? link.eq("entra_object_id", ident.id)
+              : link.is("entra_object_id", null)
+            )
               .select("*")
-              .single(),
+              .maybeSingle(),
           );
-        } else
+        } else {
+          const created = await db
+            .from("payment_members")
+            .insert({
+              email: ident.email,
+              name: w ? text(w.fullName || w.preferredName) : ident.name,
+              workspace_id: workspaceId,
+              entra_object_id: ident.id,
+              payment_method: w ? method(w) : "bank",
+            })
+            .select("*")
+            .single();
+          if (created.error && created.error.code !== "23505")
+            throw created.error;
+          actor = created.data;
+        }
+        // A concurrent first login can complete the link before this request.
+        if (!actor)
           actor = await result(
             db
               .from("payment_members")
-              .insert({
-                email: admin ? adminEmail : mapWorkspace(w).email,
-                name: text(w.fullName || w.preferredName),
-                workspace_id: text(w.id),
-                entra_object_id: ident.id,
-                payment_method: method(w),
-              })
               .select("*")
-              .single(),
+              .eq("entra_object_id", ident.id)
+              .maybeSingle(),
           );
       }
     }

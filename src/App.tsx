@@ -1369,7 +1369,7 @@ function Admin({
           save={(action, data) =>
             run(async () => {
               await mutate(action, data);
-              setPerson(null);
+              if (action !== "save_allocation") setPerson(null);
             })
           }
         />
@@ -1642,6 +1642,9 @@ function MemberEditor({
     [portion, setPortion] = useState(""),
     [contract, setContract] = useState(""),
     [values, setValues] = useState<Record<string, string>>({});
+  const memberAllocations = s.allocations.filter(
+    (allocation) => allocation.member_id === member.id,
+  );
   const g = s.groups.find((g) => g.id === gid);
   const choose = (id: string) => {
     setGid(id);
@@ -1677,6 +1680,24 @@ function MemberEditor({
       </p>
       <hr />
       <h3>Group participation & contract</h3>
+      {memberAllocations.length > 0 && (
+        <ul aria-label="Assigned groups" aria-live="polite">
+          {memberAllocations.map((allocation) => (
+            <li key={allocation.group_id}>
+              <button
+                type="button"
+                className="text-btn"
+                disabled={busy}
+                onClick={() => choose(allocation.group_id)}
+              >
+                {s.groups.find((group) => group.id === allocation.group_id)
+                  ?.name ?? "Group"}{" "}
+                · {percentage(allocation.share)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {s.groups.length ? (
         <form
           onSubmit={(e) => {
@@ -1692,7 +1713,11 @@ function MemberEditor({
         >
           <label className="field">
             <span>Beneficial group</span>
-            <select value={gid} onChange={(e) => choose(e.target.value)}>
+            <select
+              value={gid}
+              disabled={busy}
+              onChange={(e) => choose(e.target.value)}
+            >
               {s.groups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
