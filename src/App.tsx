@@ -588,7 +588,7 @@ export default function App() {
             <Royalties s={s} selected={selected} select={setSelected} />
           )}
           {view === "admin" && s.admin && (
-            <Admin s={s} busy={busy} run={run} mutate={mutate} />
+            <Admin s={s} busy={busy} error={error} run={run} mutate={mutate} />
           )}
           <footer className="content-footer">
             © Flat Reality Entertainment Group 2026
@@ -1168,6 +1168,7 @@ type Mutate = (action: string, data?: Record<string, unknown>) => Promise<void>;
 function Admin({
   s,
   busy,
+  error,
   run,
   mutate,
 }: {
@@ -1175,6 +1176,7 @@ function Admin({
   busy: boolean;
   run: (f: () => Promise<void>) => Promise<void>;
   mutate: Mutate;
+  error: string;
 }) {
   const [tab, setTab] = useState("members"),
     [query, setQuery] = useState(""),
@@ -1362,14 +1364,29 @@ function Admin({
       )}
       {person && (
         <MemberEditor
+          key={person.id}
           member={person}
           s={s}
           busy={busy}
           close={() => setPerson(null)}
-          save={(action, data) =>
+          error={error}
+          save={(action, data, onSaved) =>
             run(async () => {
+              if (action === "save_allocations") {
+                for (const row of data.rows as Record<string, unknown>[]) {
+                  try {
+                    await mutate("save_allocation", row);
+                  } catch (error) {
+                    const name = s.groups.find((group) => group.id === row.groupId)?.name;
+                    const message = error instanceof Error ? error.message : "Request failed.";
+                    throw new Error(`${name ?? "Group"}: ${message}`);
+                  }
+                }
+                onSaved?.();
+                return;
+              }
               await mutate(action, data);
-              if (action !== "save_allocation") setPerson(null);
+              setPerson(null);
             })
           }
         />
@@ -1631,33 +1648,25 @@ function MemberEditor({
   busy,
   close,
   save,
+  error,
 }: {
   member: Member;
   s: Snapshot;
   busy: boolean;
   close: () => void;
-  save: (a: string, d: Record<string, unknown>) => Promise<void>;
+  save: (a: string, d: Record<string, unknown>, onSaved?: () => void) => Promise<void>;
+  error: string;
 }) {
-  const [gid, setGid] = useState(s.groups[0]?.id || ""),
-    [portion, setPortion] = useState(""),
-    [contract, setContract] = useState(""),
-    [values, setValues] = useState<Record<string, string>>({});
-  const memberAllocations = s.allocations.filter(
-    (allocation) => allocation.member_id === member.id,
-  );
-  const g = s.groups.find((g) => g.id === gid);
-  const choose = (id: string) => {
-    setGid(id);
-    const a = s.allocations.find(
-      (a) => a.member_id === member.id && a.group_id === id,
-    );
-    setPortion(String(a?.share ?? ""));
-    setContract(a?.contract_url || "");
-    setValues(a?.values || {});
-  };
-  useEffect(() => {
-    choose(gid);
-  }, []);
+  const [drafts, setDrafts] = useState<Record<string, {
+    portion: string;
+    contract: string;
+    values: Record<string, string>;
+  }>>({});
+  const [groupId, setGroupId] = useState("");
+  const allocations = s.allocations.filter((row) => row.member_id === member.id);
+  const added = new Set([...allocations.map((row) => row.group_id), ...Object.keys(drafts)]);
+  const available = s.groups.filter((group) => !added.has(group.id));
+  const nextGroup = available.find((group) => group.id === groupId) ?? available[0];
   return (
     <Modal title={member.name || member.email} onClose={close}>
       <p className="muted">{member.email}</p>
@@ -1679,77 +1688,71 @@ function MemberEditor({
         Payment Center access is independent of Workspace employment status.
       </p>
       <hr />
-      <h3>Group participation & contract</h3>
-      {memberAllocations.length > 0 && (
-        <ul aria-label="Assigned groups" aria-live="polite">
-          {memberAllocations.map((allocation) => (
-            <li key={allocation.group_id}>
-              <button
-                type="button"
-                className="text-btn"
-                disabled={busy}
-                onClick={() => choose(allocation.group_id)}
-              >
-                {s.groups.find((group) => group.id === allocation.group_id)
-                  ?.name ?? "Group"}{" "}
-                · {percentage(allocation.share)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <h3>Beneficial groups</h3>
       {s.groups.length ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save("save_allocation", {
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          void save("save_allocations", {
+            rows: Object.entries(drafts).map(([groupId, row]) => ({
               memberId: member.id,
-              groupId: gid,
-              share: Number(portion),
-              contractUrl: contract,
-              values,
-            });
-          }}
-        >
-          <label className="field">
-            <span>Beneficial group</span>
-            <select
-              value={gid}
-              disabled={busy}
-              onChange={(e) => choose(e.target.value)}
-            >
-              {s.groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Field
-            label="Share of this group (%)"
-            type="number"
-            value={portion}
-            onChange={setPortion}
-            required
-          />
-          <Field
-            label="Personal contract link (HTTPS)"
-            type="url"
-            value={contract}
-            onChange={setContract}
-          />
-          {g?.fields.filter(Boolean).map((k) => (
-            <Field
-              key={k}
-              label={k}
-              value={values[k] || ""}
-              onChange={(v) => setValues({ ...values, [k]: v })}
-            />
-          ))}
-          <Button type="submit" disabled={busy}>
-            Save participation
-            <Check size={16} />
-          </Button>
+              groupId,
+              share: Number(row.portion),
+              contractUrl: row.contract,
+              values: row.values,
+            })),
+          }, () => setDrafts({}));
+        }}>
+          {s.groups.filter((group) => added.has(group.id)).map((group) => {
+            const saved = allocations.find((row) => row.group_id === group.id);
+            const row = drafts[group.id] ?? {
+              portion: String(saved?.share ?? ""),
+              contract: saved?.contract_url || "",
+              values: saved?.values || {},
+            };
+            const update = (patch: Partial<typeof row>) =>
+              setDrafts((current) => ({ ...current, [group.id]: { ...row, ...patch } }));
+            return (
+              <fieldset key={group.id} className="participation-fields" disabled={busy}>
+                <legend>{group.name}</legend>
+                <Field label="Share of this group (%)" type="number" value={row.portion}
+                  onChange={(portion) => update({ portion })} required />
+                <Field label="Personal contract link (HTTPS)" type="url" value={row.contract}
+                  onChange={(contract) => update({ contract })} />
+                {group.fields.filter(Boolean).map((label) => (
+                  <Field key={label} label={label} value={row.values[label] || ""}
+                    onChange={(value) => update({ values: { ...row.values, [label]: value } })} />
+                ))}
+                {!saved && (
+                  <button type="button" className="text-btn" onClick={() => setDrafts((current) =>
+                    Object.fromEntries(Object.entries(current).filter(([id]) => id !== group.id)))}>
+                    Remove draft
+                  </button>
+                )}
+              </fieldset>
+            );
+          })}
+          {nextGroup && (
+            <>
+              <label className="field">
+                <span>Group to add</span>
+                <select value={nextGroup.id} disabled={busy} onChange={(event) => setGroupId(event.target.value)}>
+                  {available.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+                </select>
+              </label>
+              <Button secondary type="button" disabled={busy} onClick={() => {
+                setDrafts((current) => ({
+                  ...current, [nextGroup.id]: { portion: "", contract: "", values: {} },
+                }));
+                setGroupId("");
+              }}>Add group</Button>
+            </>
+          )}
+          {error && <p className="notice error" role="alert">{error}</p>}
+          {added.size > 0 && (
+            <Button type="submit" disabled={busy || !Object.keys(drafts).length}>
+              Save group assignments <Check size={16} />
+            </Button>
+          )}
         </form>
       ) : (
         <p className="muted">Create a beneficial group first.</p>
